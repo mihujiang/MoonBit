@@ -13,6 +13,7 @@ pub struct LLMChain {
   prompt : @prompts.ChatPromptTemplate
   memory : @memory.BoxedMemory?
   output_parser : @parsers.BoxedOutputParser?
+  cache : @cache.BoxedCache?
 }
 
 ///|
@@ -21,7 +22,7 @@ pub fn LLMChain::new(
   provider : @llm.BoxedProvider,
   prompt : @prompts.ChatPromptTemplate,
 ) -> LLMChain {
-  { provider, prompt, memory: None, output_parser: None }
+  { provider, prompt, memory: None, output_parser: None, cache: None }
 }
 
 ///|
@@ -47,6 +48,18 @@ pub fn LLMChain::with_output_parser(
 }
 
 ///|
+/// Attach a response cache to the chain. Before each LLM call, the
+/// cache is checked for a matching (messages + model) key. On hit,
+/// the cached response is returned immediately without an API call.
+/// On miss, the LLM response is stored for future use.
+pub fn LLMChain::with_cache(
+  self : LLMChain,
+  cache : &@cache.LLMCache,
+) -> LLMChain {
+  { ..self, cache: Some(@cache.BoxedCache::new(cache)) }
+}
+
+///|
 /// Run the chain: render the prompt with `vars`, optionally prepend
 /// memory history, call the model, and return the assistant text.
 pub fn LLMChain::invoke(self : LLMChain, vars : Map[String, String]) -> String {
@@ -64,8 +77,39 @@ pub fn LLMChain::invoke(self : LLMChain, vars : Map[String, String]) -> String {
   for msg in rendered {
     messages.push(msg)
   }
-  // Call the model (non-streaming collect)
+  // Check cache before LLM call
+  let model = self.provider.inner.name()
+  let cache_key = LLMChain::build_cache_key(vars, model)
+  match self.cache {
+    Some(c) =>
+      match c.get(cache_key) {
+        Some(cached) => {
+          // Hit: return cached response, still save to memory
+          match self.memory {
+            Some(m) => {
+              for msg in rendered {
+                match msg.role {
+                  @llm.Role::User => m.save_message(msg)
+                  _ => ()
+                }
+              }
+              m.save_message(@llm.Message::assistant(cached))
+            }
+            None => ()
+          }
+          return cached
+        }
+        None => ()
+      }
+    None => ()
+  }
+  // Cache miss: call the model
   let result = @llm.collect_text(self.provider.inner, messages)
+  // Store in cache
+  match self.cache {
+    Some(c) => c.set(cache_key, result)
+    None => ()
+  }
   // Save user input (last rendered user message) and assistant reply
   match self.memory {
     Some(m) => {
@@ -189,4 +233,29 @@ pub fn LLMChain::as_runnable(
   @core.RunnableWrapper::new(fn(vars : Map[String, String]) -> String {
     chain.invoke(vars)
   })
+}
+
+///|
+/// Build a cache key from template variables and model name.
+fn LLMChain::build_cache_key(
+  vars : Map[String, String],
+  model : String,
+) -> String {
+  let entry_count = vars.length()
+  if entry_count == 0 {
+    return model + ":empty"
+  }
+  model +
+  ":" +
+  entry_count.to_string() +
+  ":" +
+  LLMChain::map_values_concat(vars)
+}
+
+///|
+/// Concatenate all values from a string map into a single string.
+fn LLMChain::map_values_concat(vars : Map[String, String]) -> String {
+  let result : Array[String] = [""]
+  vars.each(fn(_k : String, v : String) -> Unit { result[0] = result[0] + v })
+  result[0]
 }

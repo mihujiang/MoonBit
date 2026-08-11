@@ -4,4 +4,5 @@ import {
   "weopqrst/agent/memory",
   "weopqrst/agent/parsers",
   "weopqrst/agent/core",
+  "weopqrst/agent/cache",
 }
