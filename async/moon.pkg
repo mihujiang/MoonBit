@@ -1,0 +1,12 @@
+import {
+  "mizchi/llm",
+  "mizchi/llm/openai",
+  "mizchi/llm/ffi",
+}
+
+options(
+  targets: {
+    "async.mbt": [ "js" ],
+    "async_native.mbt": [ "native", "wasm", "wasm-gc" ],
+  },
+)

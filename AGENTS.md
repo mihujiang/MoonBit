@@ -83,6 +83,16 @@ MoonBit/
 │   ├── observability.mbt       # UsageTracker + CallTrace + TimingTracker + ErrorLogger
 │   ├── observability_wbtest.mbt # 白盒测试: 16 tests
 │   └── moon.pkg
+├── cache/                      # 响应缓存（v0.4.0）
+│   ├── cache.mbt               # LLMCache trait + InMemoryCache
+│   ├── boxed.mbt               # BoxedCache
+│   ├── cache_wbtest.mbt        # 白盒测试: 9 tests
+│   └── moon.pkg
+├── async/                      # 异步并发（v0.5.0）
+│   ├── async.mbt               # collect_many 并发 LLM 调用（JS-only，Promise.all）
+│   ├── async_native.mbt        # native/wasm-gc 串行回退
+│   ├── async_wbtest.mbt        # 白盒测试: 1 test
+│   └── moon.pkg
 ├── mcp/                        # MCP 协议桥接（v0.8）
 │   ├── mcp_types.mbt           # JSON-RPC 2.0 类型
 │   ├── mcp_client.mbt          # MCPClient
@@ -121,10 +131,12 @@ MoonBit/
 ```
 
 **包依赖关系**：
-- `chains` 依赖 `prompts`, `memory`, `parsers`, `core`
+- `chains` 依赖 `prompts`, `memory`, `parsers`, `core`, `cache`
 - `agents` 依赖 `memory`, `parsers`
 - `memory` 依赖 `mizchi/llm`（SummaryMemory 需要 Provider 做摘要）
 - `tools` 依赖 `moonbitlang/core/json`, `mizchi/llm/tools`
+- `cache` 依赖 `moonbitlang/core/json`
+- `async` 依赖 `mizchi/llm`, `mizchi/llm/openai`, `mizchi/llm/ffi`（多目标 FFI，JS 真并发 Promise.all / 非 JS 串行回退）
 - `config` 依赖 `moonbitlang/core/json`, `moonbitlang/core/env`（多目标 FFI）
 - `observability` 依赖 `mizchi/llm`, `moonbitlang/core/json`
 - `mcp` 依赖 `mizchi/llm`, `mizchi/llm/tools`, `weopqrst/agent/tools`

@@ -5,7 +5,7 @@
 [![CI](https://github.com/mihujiang/MoonBit/actions/workflows/ci.yml/badge.svg)](https://github.com/mihujiang/MoonBit/actions)
 [![mooncakes](https://img.shields.io/badge/mooncakes-weopqrst%2Fagent-blue)](https://mooncakes.io/docs/weopqrst/agent)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.1-blue)](https://github.com/mihujiang/MoonBit/releases/tag/v0.3.1)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/mihujiang/MoonBit/releases/tag/v0.5.0)
 
 ---
 
@@ -51,7 +51,7 @@
                     你的 MoonBit 应用
                           │
                     ┌─────┴─────┐
-                    │  moon-agent │  ← 本库（11 个子包，99 个测试）
+                    │  moon-agent │  ← 本库（12 个子包，109 个测试）
                     └─────┬─────┘
                           │
         ┌─────┬─────┬─────┼─────┬─────┬─────┬─────┐
@@ -70,14 +70,14 @@
 ### 安装
 
 ```bash
-moon add weopqrst/agent@0.3.1
+moon add weopqrst/agent@0.5.0
 ```
 
 这会在 `moon.mod` 中添加：
 ```toml
 import {
   "mizchi/llm@0.3.1",
-  "weopqrst/agent@0.3.1",
+  "weopqrst/agent@0.5.0",
 }
 ```
 
@@ -121,7 +121,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.3.1 ===
+=== moon-agent chat v0.5.0 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -235,6 +235,8 @@ chain.invoke_stream(vars, fn(delta) {
 | `tools` | `tool.mbt`, `calculator.mbt`, `datetime.mbt`, `http.mbt`, `file_read.mbt`, `file_write.mbt`, `shell.mbt`, `schema.mbt`, `tool_guard.mbt`, `tool_middleware.mbt`, `retrieval_tool.mbt` | `Tool` trait + 6 个内置工具 + 中间件 + RetrievalTool |
 | `chains` | `llm_chain.mbt` | `LLMChain` —— prompt + provider + memory + output_parser + 流式 |
 | `agents` | `agent_executor.mbt` | `AgentExecutor` —— ReAct Agent 循环 + memory + output_parser + 流式 |
+| `cache` | `cache.mbt`, `boxed.mbt` | `LLMCache` trait + `InMemoryCache` + `BoxedCache` —— 响应缓存 |
+| `async` | `async.mbt`, `async_native.mbt` | `collect_many` 并发 LLM 调用（JS 真并发 / 非 JS 串行回退） |
 | `config` | `config.mbt` | `ChatConfig` —— `.env` / `config.json` / env vars 统一加载 |
 | `observability` | `observability.mbt` | `UsageTracker` + `CallTrace` + `TimingTracker` + `ErrorLogger` |
 | `mcp` | `mcp_types.mbt`, `mcp_client.mbt`, `mcp_server.mbt`, `mcp_bridge.mbt` | MCP 协议双向桥接 |
@@ -245,7 +247,7 @@ chain.invoke_stream(vars, fn(delta) {
 
 ### 测试覆盖
 
-99 个单元测试，三目标（native / wasm-gc / js）全绿：
+109 个单元测试，三目标（native / wasm-gc / js）全绿：
 
 | 测试文件 | 测试数 | 覆盖内容 |
 |---|---|---|
@@ -259,6 +261,8 @@ chain.invoke_stream(vars, fn(delta) {
 | `core/core_wbtest.mbt` | 11 | pipe/map/SequentialChain/与wrapper组合 |
 | `observability/observability_wbtest.mbt` | 16 | UsageTracker/CallTrace/TimingTracker/ErrorLogger |
 | `rag/splitter_wbtest.mbt` | 10 | RecursiveCharacterTextSplitter/MarkdownLoader/VectorStore/MMR |
+| `cache/cache_wbtest.mbt` | 9 | InMemoryCache 存取/命中统计/上限/清空/key 生成 |
+| `async/async_wbtest.mbt` | 1 | collect_many 空批次边界 |
 
 ### 工具链
 
@@ -323,7 +327,7 @@ moon info                 # 更新生成接口文件
                    Your MoonBit Application
                           │
                     ┌─────┴─────┐
-                    │  moon-agent │  ← This library (11 sub-packages, 99 tests)
+                    │  moon-agent │  ← This library (12 sub-packages, 109 tests)
                     └─────┬─────┘
                           │
         ┌─────┬─────┬─────┼─────┬─────┬─────┬─────┐
@@ -342,14 +346,14 @@ moon info                 # 更新生成接口文件
 ### Installation
 
 ```bash
-moon add weopqrst/agent@0.3.1
+moon add weopqrst/agent@0.5.0
 ```
 
 This adds to your `moon.mod`:
 ```toml
 import {
   "mizchi/llm@0.3.1",
-  "weopqrst/agent@0.3.1",
+  "weopqrst/agent@0.5.0",
 }
 ```
 
@@ -362,7 +366,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.3.1 ===
+=== moon-agent chat v0.5.0 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -476,6 +480,8 @@ chain.invoke_stream(vars, fn(delta) {
 | `tools` | `tool.mbt` + 10 built-in tool files | `Tool` trait + 6 built-in tools + middleware + RetrievalTool |
 | `chains` | `llm_chain.mbt` | `LLMChain` — prompt + provider + memory + output_parser + streaming |
 | `agents` | `agent_executor.mbt` | `AgentExecutor` — ReAct Agent loop + memory + output_parser + streaming |
+| `cache` | `cache.mbt`, `boxed.mbt` | `LLMCache` trait + `InMemoryCache` + `BoxedCache` — response caching |
+| `async` | `async.mbt`, `async_native.mbt` | `collect_many` concurrent LLM calls (JS real concurrency / non-JS serial fallback) |
 | `config` | `config.mbt` | `ChatConfig` — `.env` / `config.json` / env vars unified loading |
 | `observability` | `observability.mbt` | `UsageTracker` + `CallTrace` + `TimingTracker` + `ErrorLogger` |
 | `mcp` | 4 files | MCP protocol bidirectional bridge |
@@ -486,7 +492,7 @@ chain.invoke_stream(vars, fn(delta) {
 
 ### Test Coverage
 
-99 unit tests, all green across three targets (native / wasm-gc / js):
+109 unit tests, all green across three targets (native / wasm-gc / js):
 
 | Test File | Tests | Coverage |
 |---|---|---|
@@ -500,6 +506,8 @@ chain.invoke_stream(vars, fn(delta) {
 | `core/core_wbtest.mbt` | 11 | pipe / map / SequentialChain / wrapper composition |
 | `observability/observability_wbtest.mbt` | 16 | UsageTracker / CallTrace / TimingTracker / ErrorLogger |
 | `rag/splitter_wbtest.mbt` | 10 | RecursiveCharacterTextSplitter / MarkdownLoader / VectorStore / MMR |
+| `cache/cache_wbtest.mbt` | 9 | InMemoryCache save/load / hit stats / limit / clear / key generation |
+| `async/async_wbtest.mbt` | 1 | collect_many empty-batch boundary |
 
 ### Links
 

@@ -33,7 +33,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.3.1 ===
+=== moon-agent chat v0.5.0 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -62,7 +62,7 @@ Tokens: in=128 out=24 total=152 | Est. cost: $0.000
 #### 安装
 
 ```bash
-moon add weopqrst/agent@0.3.1
+moon add weopqrst/agent@0.5.0
 ```
 
 #### 最简 LLMChain
@@ -147,6 +147,33 @@ for chunk in chunks {
 }
 ```
 
+#### 异步并发 LLM 调用
+
+```moonbit
+// 并发总结多段文档（JS 目标真并发，native/wasm 串行回退）
+let provider = @openai.OpenAIProvider::new_compat(
+  config.base_url, config.model, api_key=config.api_key,
+)
+let batch1 = [@llm.Message::user("总结第一段")]
+let batch2 = [@llm.Message::user("总结第二段")]
+let results = @async.collect_many(provider, [batch1, batch2])
+for r in results {
+  println(r)
+}
+```
+
+#### 响应缓存
+
+```moonbit
+let cache = @cache.InMemoryCache::new(max_entries=1000)
+let chain = @chains.LLMChain::new(provider, prompt)
+  |> @chains.LLMChain::with_cache(cache)
+
+// 相同参数第二次调用直接命中缓存，零 API 请求
+chain.invoke({ "topic": "MoonBit" })
+chain.invoke({ "topic": "MoonBit" })
+```
+
 ---
 
 ### 包速查表
@@ -163,6 +190,8 @@ for chunk in chunks {
 | `config` | `ChatConfig` — 统一配置（`.env` / `config.json` / 环境变量） |
 | `observability` | `UsageTracker`（Token）+ `CallTrace`（决策）+ `TimingTracker`（耗时） |
 | `rag` | `Document` + `TextLoader` + `RecursiveCharacterTextSplitter` |
+| `cache` | `LLMCache` trait + `InMemoryCache` — 响应缓存（命中/未命中统计） |
+| `async` | `collect_many` — 并发 LLM 调用（JS 真并发 / 非 JS 串行回退） |
 | `mcp` | `MCPClient` / `MCPServer` — MCP 协议双向桥接 |
 
 ### 内置工具
@@ -190,7 +219,7 @@ for chunk in chunks {
 ```bash
 moon fmt --check          # 格式检查
 moon build --target js    # 构建
-moon test --target js     # 99 个单元测试
+moon test --target js     # 109 个单元测试
 ```
 
 三目标 CI：native / wasm-gc / js。
@@ -226,7 +255,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.3.1 ===
+=== moon-agent chat v0.5.0 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -255,7 +284,7 @@ Tokens: in=128 out=24 total=152 | Est. cost: $0.000
 #### Installation
 
 ```bash
-moon add weopqrst/agent@0.3.1
+moon add weopqrst/agent@0.5.0
 ```
 
 #### Minimal LLMChain
@@ -340,6 +369,33 @@ for chunk in chunks {
 }
 ```
 
+#### Async concurrent LLM calls
+
+```moonbit
+// Concurrently summarize multiple documents (JS real concurrency, serial fallback elsewhere)
+let provider = @openai.OpenAIProvider::new_compat(
+  config.base_url, config.model, api_key=config.api_key,
+)
+let batch1 = [@llm.Message::user("Summarize the first section")]
+let batch2 = [@llm.Message::user("Summarize the second section")]
+let results = @async.collect_many(provider, [batch1, batch2])
+for r in results {
+  println(r)
+}
+```
+
+#### Response caching
+
+```moonbit
+let cache = @cache.InMemoryCache::new(max_entries=1000)
+let chain = @chains.LLMChain::new(provider, prompt)
+  |> @chains.LLMChain::with_cache(cache)
+
+// Second call with the same arguments hits the cache, zero API requests
+chain.invoke({ "topic": "MoonBit" })
+chain.invoke({ "topic": "MoonBit" })
+```
+
 ---
 
 ### Package Reference
@@ -356,6 +412,8 @@ for chunk in chunks {
 | `config` | `ChatConfig` — unified config from `.env` / `config.json` / env vars |
 | `observability` | `UsageTracker` (tokens) + `CallTrace` (decisions) + `TimingTracker` (latency) |
 | `rag` | `Document` + `TextLoader` + `RecursiveCharacterTextSplitter` |
+| `cache` | `LLMCache` trait + `InMemoryCache` — response caching (hit/miss stats) |
+| `async` | `collect_many` — concurrent LLM calls (JS real concurrency / non-JS serial fallback) |
 | `mcp` | `MCPClient` / `MCPServer` — bidirectional MCP protocol bridge |
 
 ### Built-in Tools
@@ -383,7 +441,7 @@ All executables share the same config — configure once, run anywhere.
 ```bash
 moon fmt --check          # format check
 moon build --target js    # build
-moon test --target js     # 99 unit tests
+moon test --target js     # 109 unit tests
 ```
 
 Three-target CI matrix: native / wasm-gc / js.
