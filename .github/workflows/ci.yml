@@ -35,3 +35,19 @@ jobs:
 
       - name: Run tests
         run: moon test --target ${{ matrix.target }}
+
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: Update registry index
+        run: moon update
+
+      - name: Run microbenchmarks (native)
+        run: moon run bench --target native

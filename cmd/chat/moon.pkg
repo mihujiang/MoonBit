@@ -3,6 +3,7 @@ import {
   "mizchi/llm",
   "mizchi/llm/openai",
   "mizchi/llm/tools" @llm_tools,
+  "weopqrst/agent",
   "weopqrst/agent/tools",
   "weopqrst/agent/config",
   "weopqrst/agent/observability",

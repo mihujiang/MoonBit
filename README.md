@@ -5,7 +5,7 @@
 [![CI](https://github.com/mihujiang/MoonBit/actions/workflows/ci.yml/badge.svg)](https://github.com/mihujiang/MoonBit/actions)
 [![mooncakes](https://img.shields.io/badge/mooncakes-weopqrst%2Fagent-blue)](https://mooncakes.io/docs/weopqrst/agent)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/mihujiang/MoonBit/releases/tag/v0.5.0)
+[![Version](https://img.shields.io/badge/version-0.5.1-blue)](https://github.com/mihujiang/MoonBit/releases/tag/v0.5.1)
 
 ---
 
@@ -31,7 +31,7 @@
 - **RAG 检索**：`Document` + `MarkdownLoader` + `RecursiveCharacterTextSplitter` + `VectorStore` + `Embedder` + `Retriever` + MMR 多样性检索 + `RetrievalTool`（Agent 工具版 RAG）
 - **交互式 CLI**：`cmd/chat` REPL —— 多轮对话、工具调用可视化、斜杠命令（`/help` `/usage` `/clear`）
 - **统一配置**：`.env` / `config.json` / 环境变量，一处配置全局生效
-- **MCP 协议**：`MCPClient` / `MCPServer` 双向桥接
+- **MCP 协议**：`MCPClient` / `MCPServer` 双向桥接 + `sse_transport` / `stdio_transport` 具体 transport
 
 #### V0.2 / V0.3 新增
 
@@ -51,7 +51,7 @@
                     你的 MoonBit 应用
                           │
                     ┌─────┴─────┐
-                    │  moon-agent │  ← 本库（12 个子包，109 个测试）
+                    │  moon-agent │  ← 本库（13 个子包，122 个测试）
                     └─────┬─────┘
                           │
         ┌─────┬─────┬─────┼─────┬─────┬─────┬─────┐
@@ -70,14 +70,14 @@
 ### 安装
 
 ```bash
-moon add weopqrst/agent@0.5.0
+moon add weopqrst/agent@0.5.1
 ```
 
 这会在 `moon.mod` 中添加：
 ```toml
 import {
   "mizchi/llm@0.3.1",
-  "weopqrst/agent@0.5.0",
+  "weopqrst/agent@0.5.1",
 }
 ```
 
@@ -121,7 +121,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.5.0 ===
+=== moon-agent chat v0.5.1 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -247,7 +247,7 @@ chain.invoke_stream(vars, fn(delta) {
 
 ### 测试覆盖
 
-109 个单元测试，三目标（native / wasm-gc / js）全绿：
+122 个单元测试，三目标（native / wasm-gc / js）全绿：
 
 | 测试文件 | 测试数 | 覆盖内容 |
 |---|---|---|
@@ -256,13 +256,16 @@ chain.invoke_stream(vars, fn(delta) {
 | `memory/summary_memory_wbtest.mbt` | 5 | 摘要触发条件/load_messages/clear/保留最近消息 |
 | `parsers/parser_wbtest.mbt` | 7 | strip_code_fence / JsonOutputParser 含/不含围栏 / CRLF |
 | `tools/tool_wbtest.mbt` | 19 | CalculatorTool/DateTimeTool/ToolGuard/ToolMiddleware |
-| `chains/llm_chain_wbtest.mbt` | 7 | invoke/parse/stream/无parser/无效JSON/向后兼容 |
-| `agents/agent_executor_wbtest.mbt` | 7 | invoke/stream/parse/无parser/invoke_tracked（3个） |
+| `chains/llm_chain_wbtest.mbt` | 9 | invoke/parse/stream/无parser/无效JSON/缓存/错误日志 |
+| `agents/agent_executor_wbtest.mbt` | 8 | invoke/stream/parse/无parser/invoke_tracked（3个）/e2e tool-call |
 | `core/core_wbtest.mbt` | 11 | pipe/map/SequentialChain/与wrapper组合 |
-| `observability/observability_wbtest.mbt` | 16 | UsageTracker/CallTrace/TimingTracker/ErrorLogger |
+| `observability/observability_wbtest.mbt` | 18 | UsageTracker/CallTrace/TimingTracker/ErrorLogger（七类便捷方法） |
 | `rag/splitter_wbtest.mbt` | 10 | RecursiveCharacterTextSplitter/MarkdownLoader/VectorStore/MMR |
 | `cache/cache_wbtest.mbt` | 9 | InMemoryCache 存取/命中统计/上限/清空/key 生成 |
 | `async/async_wbtest.mbt` | 1 | collect_many 空批次边界 |
+| `mcp/transport_wbtest.mbt` | 3 | sse_transport 成功/错误/转发 |
+| `mcp/stdio_wbtest.mbt` | 1 | stdio_transport 命令/请求/超时转发 |
+| `mcp/mcp_client_wbtest.mbt` | 4 | transport 失败/畸形响应/成功静默/端到端 |
 
 ### 工具链
 
@@ -272,6 +275,7 @@ moon fmt --check          # 格式检查
 moon build --target js    # 构建 JS 目标
 moon build --target wasm-gc  # 构建 wasm-gc 目标
 moon test --target js     # 运行测试
+moon run bench --target js # 运行微基准（性能回归检测）
 moon info                 # 更新生成接口文件
 ```
 
@@ -307,7 +311,7 @@ moon info                 # 更新生成接口文件
 - **RAG Retrieval**: `Document` + `MarkdownLoader` + `RecursiveCharacterTextSplitter` + `VectorStore` + `Embedder` + `Retriever` + MMR diversity search
 - **Interactive CLI**: `cmd/chat` REPL — multi-turn conversations, tool call visualization, slash commands
 - **Unified Config**: `.env` / `config.json` / env vars — configure once, run anywhere
-- **MCP Protocol**: `MCPClient` / `MCPServer` bidirectional bridge
+- **MCP Protocol**: `MCPClient` / `MCPServer` bidirectional bridge + concrete `sse_transport` / `stdio_transport`
 
 #### V0.2 / V0.3 Additions
 
@@ -327,7 +331,7 @@ moon info                 # 更新生成接口文件
                    Your MoonBit Application
                           │
                     ┌─────┴─────┐
-                    │  moon-agent │  ← This library (12 sub-packages, 109 tests)
+                    │  moon-agent │  ← This library (13 sub-packages, 122 tests)
                     └─────┬─────┘
                           │
         ┌─────┬─────┬─────┼─────┬─────┬─────┬─────┐
@@ -346,14 +350,14 @@ moon info                 # 更新生成接口文件
 ### Installation
 
 ```bash
-moon add weopqrst/agent@0.5.0
+moon add weopqrst/agent@0.5.1
 ```
 
 This adds to your `moon.mod`:
 ```toml
 import {
   "mizchi/llm@0.3.1",
-  "weopqrst/agent@0.5.0",
+  "weopqrst/agent@0.5.1",
 }
 ```
 
@@ -366,7 +370,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.5.0 ===
+=== moon-agent chat v0.5.1 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -492,7 +496,7 @@ chain.invoke_stream(vars, fn(delta) {
 
 ### Test Coverage
 
-109 unit tests, all green across three targets (native / wasm-gc / js):
+122 unit tests, all green across three targets (native / wasm-gc / js):
 
 | Test File | Tests | Coverage |
 |---|---|---|
@@ -501,13 +505,16 @@ chain.invoke_stream(vars, fn(delta) {
 | `memory/summary_memory_wbtest.mbt` | 5 | Summary trigger conditions / load_messages / clear / recent message preservation |
 | `parsers/parser_wbtest.mbt` | 7 | strip_code_fence / JsonOutputParser with/without fence / CRLF |
 | `tools/tool_wbtest.mbt` | 19 | CalculatorTool / DateTimeTool / ToolGuard / ToolMiddleware |
-| `chains/llm_chain_wbtest.mbt` | 7 | invoke / parse / stream / no parser / invalid JSON / backward compat |
-| `agents/agent_executor_wbtest.mbt` | 7 | invoke / stream / parse / no parser / invoke_tracked (3) |
+| `chains/llm_chain_wbtest.mbt` | 9 | invoke / parse / stream / no parser / invalid JSON / cache / error logger |
+| `agents/agent_executor_wbtest.mbt` | 8 | invoke / stream / parse / no parser / invoke_tracked (3) / e2e tool-call |
 | `core/core_wbtest.mbt` | 11 | pipe / map / SequentialChain / wrapper composition |
-| `observability/observability_wbtest.mbt` | 16 | UsageTracker / CallTrace / TimingTracker / ErrorLogger |
+| `observability/observability_wbtest.mbt` | 18 | UsageTracker / CallTrace / TimingTracker / ErrorLogger (7 convenience methods) |
 | `rag/splitter_wbtest.mbt` | 10 | RecursiveCharacterTextSplitter / MarkdownLoader / VectorStore / MMR |
 | `cache/cache_wbtest.mbt` | 9 | InMemoryCache save/load / hit stats / limit / clear / key generation |
 | `async/async_wbtest.mbt` | 1 | collect_many empty-batch boundary |
+| `mcp/transport_wbtest.mbt` | 3 | sse_transport success / error / forwarding |
+| `mcp/stdio_wbtest.mbt` | 1 | stdio_transport command / request / timeout forwarding |
+| `mcp/mcp_client_wbtest.mbt` | 4 | transport failure / malformed response / silent success / end-to-end |
 
 ### Links
 

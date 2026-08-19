@@ -33,7 +33,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.5.0 ===
+=== moon-agent chat v0.5.1 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -62,7 +62,7 @@ Tokens: in=128 out=24 total=152 | Est. cost: $0.000
 #### 安装
 
 ```bash
-moon add weopqrst/agent@0.5.0
+moon add weopqrst/agent@0.5.1
 ```
 
 #### 最简 LLMChain
@@ -192,7 +192,7 @@ chain.invoke({ "topic": "MoonBit" })
 | `rag` | `Document` + `TextLoader` + `RecursiveCharacterTextSplitter` |
 | `cache` | `LLMCache` trait + `InMemoryCache` — 响应缓存（命中/未命中统计） |
 | `async` | `collect_many` — 并发 LLM 调用（JS 真并发 / 非 JS 串行回退） |
-| `mcp` | `MCPClient` / `MCPServer` — MCP 协议双向桥接 |
+| `mcp` | `MCPClient` / `MCPServer` + `sse_transport` / `stdio_transport` |
 
 ### 内置工具
 
@@ -219,7 +219,7 @@ chain.invoke({ "topic": "MoonBit" })
 ```bash
 moon fmt --check          # 格式检查
 moon build --target js    # 构建
-moon test --target js     # 109 个单元测试
+moon test --target js     # 122 个单元测试
 ```
 
 三目标 CI：native / wasm-gc / js。
@@ -255,7 +255,7 @@ moon run cmd/chat --target js
 ```
 
 ```
-=== moon-agent chat v0.5.0 ===
+=== moon-agent chat v0.5.1 ===
 Endpoint: https://api.deepseek.com | Model: deepseek-chat
 Type /help for commands, /exit to quit
 
@@ -284,7 +284,7 @@ Tokens: in=128 out=24 total=152 | Est. cost: $0.000
 #### Installation
 
 ```bash
-moon add weopqrst/agent@0.5.0
+moon add weopqrst/agent@0.5.1
 ```
 
 #### Minimal LLMChain
@@ -414,7 +414,7 @@ chain.invoke({ "topic": "MoonBit" })
 | `rag` | `Document` + `TextLoader` + `RecursiveCharacterTextSplitter` |
 | `cache` | `LLMCache` trait + `InMemoryCache` — response caching (hit/miss stats) |
 | `async` | `collect_many` — concurrent LLM calls (JS real concurrency / non-JS serial fallback) |
-| `mcp` | `MCPClient` / `MCPServer` — bidirectional MCP protocol bridge |
+| `mcp` | `MCPClient` / `MCPServer` + `sse_transport` / `stdio_transport` |
 
 ### Built-in Tools
 
@@ -441,7 +441,7 @@ All executables share the same config — configure once, run anywhere.
 ```bash
 moon fmt --check          # format check
 moon build --target js    # build
-moon test --target js     # 109 unit tests
+moon test --target js     # 122 unit tests
 ```
 
 Three-target CI matrix: native / wasm-gc / js.

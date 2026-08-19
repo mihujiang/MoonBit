@@ -1,4 +1,14 @@
 import {
   "moonbitlang/core/json",
+  "mizchi/llm/ffi",
   "weopqrst/agent/tools",
+  "weopqrst/agent/observability",
 }
+
+options(
+  targets: {
+    "stdio_js.mbt": [ "js" ],
+    "stdio_native.mbt": [ "native" ],
+    "stdio_wasm.mbt": [ "wasm", "wasm-gc" ],
+  },
+)

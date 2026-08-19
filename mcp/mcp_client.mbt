@@ -26,11 +26,23 @@
 pub struct MCPClient {
   transport : (String) -> String
   mut next_id : Int
+  error_logger : @observability.ErrorLogger?
 }
 
 ///|
 pub fn MCPClient::new(transport : (String) -> String) -> MCPClient {
-  { transport, next_id: 1 }
+  { transport, next_id: 1, error_logger: None }
+}
+
+///|
+/// Attach an ErrorLogger. When set, transport failures and malformed
+/// responses are automatically recorded with structured error codes
+/// (NetworkError for transport, ApiError for bad responses).
+pub fn MCPClient::with_error_logger(
+  self : MCPClient,
+  error_logger : @observability.ErrorLogger,
+) -> MCPClient {
+  { ..self, error_logger: Some(error_logger) }
 }
 
 ///|
@@ -41,7 +53,24 @@ fn MCPClient::send_request(
 ) -> Result[Json, String] {
   let json_str = request.to_json()
   let response_str = (self.transport)(json_str)
-  parse_response(response_str)
+  if response_str.has_prefix("Error: ") {
+    // Transport-level failure (network, subprocess, unsupported target).
+    match self.error_logger {
+      Some(l) => l.log_network_error(response_str, "MCP transport")
+      None => ()
+    }
+    return Err(response_str)
+  }
+  match parse_response(response_str) {
+    Ok(json) => Ok(json)
+    Err(e) => {
+      match self.error_logger {
+        Some(l) => l.log_api_error(e, "MCP response")
+        None => ()
+      }
+      Err(e)
+    }
+  }
 }
 
 ///|

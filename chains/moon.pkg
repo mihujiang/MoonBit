@@ -5,4 +5,5 @@ import {
   "weopqrst/agent/parsers",
   "weopqrst/agent/core",
   "weopqrst/agent/cache",
+  "weopqrst/agent/observability",
 }

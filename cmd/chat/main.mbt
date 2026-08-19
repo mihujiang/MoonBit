@@ -46,7 +46,7 @@ fn main {
   let user_input = @env.get_env_var("MOON_AGENT_INPUT")
   match user_input {
     Some(input) => {
-      println("=== moon-agent chat v0.3.1 ===")
+      println("=== moon-agent chat v" + @agent.version + " ===")
       println("Endpoint: " + config.base_url + " | Model: " + config.model)
       println("")
       let provider = build_provider(config)
@@ -106,7 +106,7 @@ fn list_all_tools() -> Unit {
 
 ///|
 fn repl(config : @config.ChatConfig) -> Unit {
-  println("=== moon-agent chat v0.3.1 ===")
+  println("=== moon-agent chat v" + @agent.version + " ===")
   println("Endpoint: " + config.base_url + " | Model: " + config.model)
   println("Type /help for commands, /exit to quit")
   println("")

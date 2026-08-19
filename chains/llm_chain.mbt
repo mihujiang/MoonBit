@@ -14,6 +14,7 @@ pub struct LLMChain {
   memory : @memory.BoxedMemory?
   output_parser : @parsers.BoxedOutputParser?
   cache : @cache.BoxedCache?
+  error_logger : @observability.ErrorLogger?
 }
 
 ///|
@@ -22,7 +23,14 @@ pub fn LLMChain::new(
   provider : @llm.BoxedProvider,
   prompt : @prompts.ChatPromptTemplate,
 ) -> LLMChain {
-  { provider, prompt, memory: None, output_parser: None, cache: None }
+  {
+    provider,
+    prompt,
+    memory: None,
+    output_parser: None,
+    cache: None,
+    error_logger: None,
+  }
 }
 
 ///|
@@ -57,6 +65,17 @@ pub fn LLMChain::with_cache(
   cache : &@cache.LLMCache,
 ) -> LLMChain {
   { ..self, cache: Some(@cache.BoxedCache::new(cache)) }
+}
+
+///|
+/// Attach an ErrorLogger to the chain. When set, parse failures in
+/// `invoke_and_parse` and API stream errors in `invoke_stream` are
+/// automatically recorded with structured error codes.
+pub fn LLMChain::with_error_logger(
+  self : LLMChain,
+  error_logger : @observability.ErrorLogger,
+) -> LLMChain {
+  { ..self, error_logger: Some(error_logger) }
 }
 
 ///|
@@ -145,7 +164,14 @@ pub fn LLMChain::invoke_and_parse(
     Some(p) =>
       match p.parse(text) {
         Ok(json) => Ok(json)
-        Err(msg) => Err("LLMChain output parsing failed: " + msg)
+        Err(msg) => {
+          let full = "LLMChain output parsing failed: " + msg
+          match self.error_logger {
+            Some(l) => l.log_parse_error(full, "invoke_and_parse")
+            None => ()
+          }
+          Err(full)
+        }
       }
     None =>
       Err(
@@ -194,6 +220,11 @@ pub fn LLMChain::invoke_stream(
           buf.write_string(s)
           on_delta(s)
         }
+        @llm.StreamEvent::Error(msg) =>
+          match self.error_logger {
+            Some(l) => l.log_api_error(msg, "LLMChain stream")
+            None => ()
+          }
         _ => ()
       }
     },

@@ -65,12 +65,12 @@ MoonBit/
 │   ├── retrieval_tool.mbt      # RetrievalTool（RAG 文档检索工具）
 │   └── moon.pkg
 ├── chains/                     # 链式编排
-│   ├── llm_chain.mbt           # LLMChain（prompt + provider + memory + parser + stream）
-│   ├── llm_chain_wbtest.mbt    # 白盒测试: 7 tests
+│   ├── llm_chain.mbt           # LLMChain（prompt + provider + memory + parser + stream + cache + error logger）
+│   ├── llm_chain_wbtest.mbt    # 白盒测试: 9 tests
 │   └── moon.pkg
 ├── agents/                     # ReAct Agent
 │   ├── agent_executor.mbt      # AgentExecutor（run_agent + memory + parser + stream）
-│   ├── agent_executor_wbtest.mbt  # 白盒测试: 7 tests
+│   ├── agent_executor_wbtest.mbt  # 白盒测试: 8 tests（含 tool-call 循环 e2e）
 │   └── moon.pkg
 ├── config/                     # 统一配置（v0.9）
 │   ├── config.mbt              # ChatConfig + load_config
@@ -80,8 +80,8 @@ MoonBit/
 │   ├── config_native_stub.c    # Native C stub（v0.10）
 │   └── moon.pkg
 ├── observability/              # 可观测性（v1.0）
-│   ├── observability.mbt       # UsageTracker + CallTrace + TimingTracker + ErrorLogger
-│   ├── observability_wbtest.mbt # 白盒测试: 16 tests
+│   ├── observability.mbt       # UsageTracker + CallTrace + TimingTracker + ErrorLogger（七类便捷方法）
+│   ├── observability_wbtest.mbt # 白盒测试: 18 tests
 │   └── moon.pkg
 ├── cache/                      # 响应缓存（v0.4.0）
 │   ├── cache.mbt               # LLMCache trait + InMemoryCache
@@ -93,11 +93,19 @@ MoonBit/
 │   ├── async_native.mbt        # native/wasm-gc 串行回退
 │   ├── async_wbtest.mbt        # 白盒测试: 1 test
 │   └── moon.pkg
-├── mcp/                        # MCP 协议桥接（v0.8）
+├── mcp/                        # MCP 协议桥接（v0.8）+ transport + ErrorLogger（Phase 7）
 │   ├── mcp_types.mbt           # JSON-RPC 2.0 类型
-│   ├── mcp_client.mbt          # MCPClient
+│   ├── mcp_client.mbt          # MCPClient（with_error_logger）
 │   ├── mcp_server.mbt          # MCPServer
 │   ├── mcp_bridge.mbt          # MCPToolBridge
+│   ├── transport.mbt           # sse_transport（streamable HTTP）
+│   ├── transport_wbtest.mbt    # 白盒测试: 3 tests
+│   ├── stdio.mbt               # stdio_transport（one-shot 子进程）
+│   ├── stdio_js.mbt            # JS spawnSync stdin 管道
+│   ├── stdio_native.mbt        # Native 回退
+│   ├── stdio_wasm.mbt          # Wasm 回退
+│   ├── stdio_wbtest.mbt        # 白盒测试: 1 test
+│   ├── mcp_client_wbtest.mbt   # 白盒测试: 4 tests（transport 错误 / 端到端）
 │   └── moon.pkg
 ├── rag/                        # RAG 全链路（v1.0）
 │   ├── loader.mbt              # Document + TextLoader + SimpleTextLoader + MarkdownLoader
@@ -107,6 +115,9 @@ MoonBit/
 │   ├── retriever.mbt           # Retriever（embedder + vector store）
 │   ├── boxed.mbt               # BoxedEmbedder + BoxedVectorStore
 │   ├── splitter_wbtest.mbt     # 白盒测试: 10 tests
+│   └── moon.pkg
+├── bench/                      # 微基准 + CI 回归检测（Phase 7）
+│   ├── bench.mbt               # render / calculator / cache / tool dispatch
 │   └── moon.pkg
 ├── cmd/
 │   ├── main/                   # CLI 入口（打印版本信息）
@@ -131,15 +142,15 @@ MoonBit/
 ```
 
 **包依赖关系**：
-- `chains` 依赖 `prompts`, `memory`, `parsers`, `core`, `cache`
-- `agents` 依赖 `memory`, `parsers`
+- `chains` 依赖 `prompts`, `memory`, `parsers`, `core`, `cache`, `observability`
+- `agents` 依赖 `memory`, `parsers`, `observability`
 - `memory` 依赖 `mizchi/llm`（SummaryMemory 需要 Provider 做摘要）
 - `tools` 依赖 `moonbitlang/core/json`, `mizchi/llm/tools`
 - `cache` 依赖 `moonbitlang/core/json`
 - `async` 依赖 `mizchi/llm`, `mizchi/llm/openai`, `mizchi/llm/ffi`（多目标 FFI，JS 真并发 Promise.all / 非 JS 串行回退）
 - `config` 依赖 `moonbitlang/core/json`, `moonbitlang/core/env`（多目标 FFI）
 - `observability` 依赖 `mizchi/llm`, `moonbitlang/core/json`
-- `mcp` 依赖 `mizchi/llm`, `mizchi/llm/tools`, `weopqrst/agent/tools`
+- `mcp` 依赖 `mizchi/llm`, `mizchi/llm/tools`, `mizchi/llm/ffi`, `weopqrst/agent/tools`, `weopqrst/agent/observability`
 - `rag` 无内部依赖
 - `cmd/chat` 依赖 `config`, `observability`, `memory`, `tools`, `mizchi/llm`
 - `core`, `prompts`, `parsers` 无内部依赖，只依赖标准库和 `mizchi/llm`
@@ -172,6 +183,7 @@ MoonBit/
 - `moon fmt`：格式化代码。CI 中通过 `moon fmt --check` 验证。
 - `moon build --target <target>`：构建指定目标（native / wasm-gc / js）。
 - `moon test --target <target>`：运行所有测试。
+- `moon run bench --target <target>`：运行微基准（render / calculator / cache / tool dispatch），CI 有 benchmark job 做性能回归检测。
 - `moon info --target <target>`：更新 `.mbti` 接口文件。
 - `moon update`：更新 registry 索引。
 

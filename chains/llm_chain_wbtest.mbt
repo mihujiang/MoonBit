@@ -194,3 +194,34 @@ test "LLMChain::as_runnable composes with pipe" {
   let result = composed.invoke(vars)
   assert_eq(result, 11) // "hello world" has length 11
 }
+
+///|
+test "with_error_logger records parse failures" {
+  let mock = TestMockProvider::new([
+    [@llm.StreamEvent::TextDelta("not valid json")],
+  ])
+  let prompt = @prompts.ChatPromptTemplate::new()
+    |> @prompts.ChatPromptTemplate::with_user("Return JSON")
+  let logger = @observability.ErrorLogger::new()
+  let chain = LLMChain::new(@llm.BoxedProvider::new(mock), prompt)
+    |> LLMChain::with_output_parser(@parsers.JsonOutputParser::new("schema"))
+    |> LLMChain::with_error_logger(logger)
+  let vars : Map[String, String] = Map([])
+  let _ = chain.invoke_and_parse(vars)
+  inspect(logger.total_errors(), content="1")
+  inspect(logger.count(ParseError), content="1")
+}
+
+///|
+test "with_error_logger records API stream errors" {
+  let mock = TestMockProvider::new([[@llm.StreamEvent::Error("api timeout")]])
+  let prompt = @prompts.ChatPromptTemplate::new()
+    |> @prompts.ChatPromptTemplate::with_user("hi")
+  let logger = @observability.ErrorLogger::new()
+  let chain = LLMChain::new(@llm.BoxedProvider::new(mock), prompt)
+    |> LLMChain::with_error_logger(logger)
+  let vars : Map[String, String] = Map([])
+  let _ = chain.invoke_stream(vars, fn(_delta) {  })
+  inspect(logger.total_errors(), content="1")
+  inspect(logger.count(ApiError), content="1")
+}

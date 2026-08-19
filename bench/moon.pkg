@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/bench" @core_bench,
+  "mizchi/llm/tools" @llm_tools,
+  "weopqrst/agent/prompts",
+  "weopqrst/agent/tools",
+  "weopqrst/agent/cache",
+}
+
+pkgtype(kind: "executable")

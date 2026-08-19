@@ -204,3 +204,46 @@ test "AgentExecutor::invoke_tracked logs stream errors" {
   inspect(logger.total_errors(), content="1")
   inspect(logger.count(ApiError), content="1")
 }
+
+///|
+/// End-to-end: AgentExecutor resolves a tool call, invokes the registered
+/// handler, and returns the model's final answer built on the tool result.
+test "e2e: tool call loop executes handler and returns answer" {
+  let mock = TestMockProvider::new([
+    [
+      @llm.StreamEvent::MessageStart,
+      @llm.StreamEvent::ToolCallStart(id="call_1", name="calculator"),
+      @llm.StreamEvent::ToolCallEnd(
+        id="call_1",
+        name="calculator",
+        input=Json::null(),
+      ),
+      @llm.StreamEvent::MessageEnd(
+        finish_reason=@llm.FinishReason::ToolUse,
+        usage=None,
+      ),
+    ],
+    [
+      @llm.StreamEvent::MessageStart,
+      @llm.StreamEvent::TextDelta("445"),
+      @llm.StreamEvent::MessageEnd(
+        finish_reason=@llm.FinishReason::Stop,
+        usage=None,
+      ),
+    ],
+  ])
+
+  let registry = @llm_tools.ToolRegistry::new()
+  let tool_calls : Array[String] = []
+  registry.register("calculator", "Evaluate an expression", Json::null(), fn(
+    _input,
+  ) {
+    tool_calls.push("called")
+    "445"
+  })
+
+  let executor = AgentExecutor::new(@llm.BoxedProvider::new(mock), registry)
+  let result = executor.invoke("15 * 23 + 100 等于多少？")
+  assert_eq(result, "445")
+  assert_eq(tool_calls.length(), 1)
+}

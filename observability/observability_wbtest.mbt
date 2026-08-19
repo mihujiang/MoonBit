@@ -174,3 +174,27 @@ test "ErrorLogger format includes all entries" {
   assert_true(formatted.contains("TOOL_ERROR"))
   assert_true(formatted.contains("calculator"))
 }
+
+///|
+test "ErrorLogger convenience methods cover all codes" {
+  let l = ErrorLogger::new()
+  l.log_parse_error("invalid json", "invoke_and_parse")
+  l.log_network_error("connection refused", "mcp transport")
+  l.log_memory_error("storage full", "buffer memory")
+  l.log_validation_error("missing field", "tool input")
+  inspect(l.total_errors(), content="4")
+  inspect(l.count(ParseError), content="1")
+  inspect(l.count(NetworkError), content="1")
+  inspect(l.count(MemoryError), content="1")
+  inspect(l.count(ValidationError), content="1")
+}
+
+///|
+test "ErrorLogger suggestions are actionable" {
+  let l = ErrorLogger::new()
+  l.log_parse_error("bad json", "parse")
+  l.log_network_error("refused", "transport")
+  let formatted = l.format()
+  assert_true(formatted.contains("output parser"))
+  assert_true(formatted.contains("network connectivity"))
+}

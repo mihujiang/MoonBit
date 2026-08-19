@@ -484,3 +484,63 @@ pub fn ErrorLogger::log_tool_error(
     "Review the tool input parameters and ensure required dependencies are available.",
   )
 }
+
+///|
+/// Convenience: log an output parse error.
+pub fn ErrorLogger::log_parse_error(
+  self : ErrorLogger,
+  message : String,
+  context : String,
+) -> Unit {
+  self.log(
+    ParseError,
+    message,
+    context,
+    "Check the model output format. Consider using a different output parser or adjusting the prompt instructions.",
+  )
+}
+
+///|
+/// Convenience: log a network/transport error.
+pub fn ErrorLogger::log_network_error(
+  self : ErrorLogger,
+  message : String,
+  context : String,
+) -> Unit {
+  self.log(
+    NetworkError,
+    message,
+    context,
+    "Check network connectivity and the endpoint URL. Verify the API provider status page.",
+  )
+}
+
+///|
+/// Convenience: log a memory error.
+pub fn ErrorLogger::log_memory_error(
+  self : ErrorLogger,
+  message : String,
+  context : String,
+) -> Unit {
+  self.log(
+    MemoryError,
+    message,
+    context,
+    "Review the memory implementation and ensure message storage is available.",
+  )
+}
+
+///|
+/// Convenience: log a validation error.
+pub fn ErrorLogger::log_validation_error(
+  self : ErrorLogger,
+  message : String,
+  context : String,
+) -> Unit {
+  self.log(
+    ValidationError,
+    message,
+    context,
+    "Check the input parameters against the expected schema.",
+  )
+}
