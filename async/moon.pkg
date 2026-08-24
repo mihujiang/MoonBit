@@ -4,6 +4,8 @@ import {
   "mizchi/llm/ffi",
 }
 
+warnings = "-unused_package"
+
 options(
   targets: {
     "async.mbt": [ "js" ],
